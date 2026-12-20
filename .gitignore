@@ -1,0 +1,5 @@
+node_modules/
+.env
+data/cotizaciones.json
+data/cotizaciones.json.tmp
+npm-debug.log*
