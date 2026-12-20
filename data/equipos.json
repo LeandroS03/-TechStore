@@ -1,0 +1,7 @@
+[
+  { "id": "rog-g16", "nombre": "ASUS ROG Strix G16", "precio": 2399, "imagen": "R.webp", "destacado": true },
+  { "id": "tuf-a18", "nombre": "ASUS TUF Gaming A18", "precio": 1250, "imagen": null, "destacado": false },
+  { "id": "legion-5", "nombre": "Lenovo Legion 5", "precio": 1599, "imagen": "L.webp", "destacado": true },
+  { "id": "legion-tower", "nombre": "Lenovo Legion Tower 5i (PC)", "precio": 1450, "imagen": null, "destacado": false },
+  { "id": "aero-x16", "nombre": "Gigabyte AERO X16", "precio": 2199, "imagen": "G.webp", "destacado": true }
+]
