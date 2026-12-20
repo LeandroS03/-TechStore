@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TechStore</title>
+    <script>
+        const destino = new URL("public/index.html", window.location.href);
+        destino.search = window.location.search;
+        destino.hash = window.location.hash;
+        window.location.replace(destino.href);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=public/index.html"></noscript>
+</head>
+<body>
+    <a href="public/index.html">Continuar a TechStore</a>
+</body>
+</html>
