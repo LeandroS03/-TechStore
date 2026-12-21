@@ -106,4 +106,40 @@ router.post('/', (req, res) => {
     res.status(201).json(nuevaCotizacion);
 });
 
+router.put('/:id', (req, res) => {
+    const cotizaciones = leerCotizaciones();
+    const indice = cotizaciones.findIndex(item => String(item.id) === req.params.id);
+
+    if (indice === -1) {
+        return res.status(404).json({ mensaje: 'Cotización no encontrada.' });
+    }
+
+    const resultado = validarCotizacion(req.body);
+    if (!resultado.valido) {
+        return res.status(400).json({
+            mensaje: 'Datos de cotización inválidos.',
+            errores: resultado.errores
+        });
+    }
+
+    const { nombre, correo, equipo, ram, ssd, cantidad } = resultado.datosLimpios;
+    const precios = calcular(equipo, ram, ssd, cantidad);
+
+    const cotizacionActualizada = {
+        id: cotizaciones[indice].id,
+        nombre,
+        correo,
+        equipo,
+        ram,
+        ssd,
+        cantidad,
+        ...precios
+    };
+
+    cotizaciones[indice] = cotizacionActualizada;
+    guardarCotizaciones(cotizaciones);
+
+    res.status(200).json(cotizacionActualizada);
+});
+
 module.exports = router;
