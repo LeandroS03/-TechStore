@@ -142,4 +142,21 @@ router.put('/:id', (req, res) => {
     res.status(200).json(cotizacionActualizada);
 });
 
+router.delete('/:id', (req, res) => {
+    const cotizaciones = leerCotizaciones();
+    const indice = cotizaciones.findIndex(item => String(item.id) === req.params.id);
+
+    if (indice === -1) {
+        return res.status(404).json({ mensaje: 'Cotización no encontrada.' });
+    }
+
+    const [eliminada] = cotizaciones.splice(indice, 1);
+    guardarCotizaciones(cotizaciones);
+
+    res.status(200).json({
+        mensaje: 'Cotización eliminada correctamente.',
+        cotizacion: eliminada
+    });
+});
+
 module.exports = router;
