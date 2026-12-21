@@ -1,98 +1,177 @@
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', async function () {
     const form = document.getElementById('form-cotizacion');
-    const campos = {
-        nombre: document.getElementById('nombre'),
-        correo: document.getElementById('correo'),
-        equipo: document.getElementById('equipo-base'),
-        cantidad: document.getElementById('cantidad')
-    };
-    const ssd = document.getElementById('ssd-1tb');
+    const inputNombre = document.getElementById('nombre');
+    const inputCorreo = document.getElementById('correo');
+    const inputCantidad = document.getElementById('cantidad');
+    const selectEquipo = document.getElementById('equipo-base');
+    const checkSsd = document.getElementById('ssd-1tb');
     const totalParcial = document.getElementById('total-parcial');
-    const resumenErrores = document.getElementById('resumen-errores');
+    const botonSubmit = form ? form.querySelector('button[type="submit"]') : null;
 
-    // Preselecciona el equipo si llega desde el catálogo (?equipo=...)
-    const idUrl = new URLSearchParams(window.location.search).get('equipo');
-    if (idUrl && EQUIPOS[idUrl]) { campos.equipo.value = idUrl; }
+    if (!form || !selectEquipo) return;
 
-    function ramSeleccionada() {
-        return form.querySelector('input[name="ram"]:checked').value;
+    let equipos = [];
+    let mejoras = { rams: {}, ssdExtra: 250 };
+
+    const params = new URLSearchParams(window.location.search);
+    const equipoInicial = params.get('equipo');
+
+    function setError(id, msg) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = msg || '';
     }
 
-    // Reglas de validación: devuelven el mensaje de error o '' si es válido
-    const reglas = {
-        nombre: function (v) {
-            v = v.trim();
-            if (v === '') return 'Escribe tu nombre completo.';
-            if (v.length < 3) return 'El nombre debe tener al menos 3 caracteres.';
-            if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü ]+$/.test(v)) return 'El nombre solo puede contener letras y espacios.';
-            return '';
-        },
-        correo: function (v) {
-            v = v.trim();
-            if (v === '') return 'Escribe tu correo electrónico.';
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Escribe un correo válido, por ejemplo: nombre@dominio.com.';
-            return '';
-        },
-        equipo: function (v) {
-            if (v === '') return 'Selecciona un equipo base.';
-            if (!EQUIPOS[v]) return 'El equipo seleccionado no existe.';
-            return '';
-        },
-        cantidad: function (v) {
-            const n = Number(v);
-            if (v.trim() === '') return 'Indica la cantidad de equipos.';
-            if (!Number.isInteger(n)) return 'La cantidad debe ser un número entero.';
-            if (n < 1 || n > 10) return 'La cantidad debe estar entre 1 y 10.';
-            return '';
+    function limpiarErrores() {
+        ['error-nombre', 'error-correo', 'error-cantidad', 'error-equipo', 'resumen-errores']
+            .forEach(function (id) { setError(id, ''); });
+    }
+
+    function obtenerRamGb() {
+        const marcado = document.querySelector('input[name="ram"]:checked');
+        const valor = marcado ? Number(marcado.value) : 16;
+        return [16, 32, 64].includes(valor) ? valor : 16;
+    }
+
+    function obtenerPrecioRam(ramGb) {
+        const rams = mejoras && mejoras.rams;
+        if (Array.isArray(rams)) {
+            const encontrado = rams.find(function (r) {
+                return Number(r.gb ?? r.ramGb ?? r.capacidad) === Number(ramGb);
+            });
+            return encontrado ? Number(encontrado.precio ?? encontrado.costo ?? 0) : 0;
         }
-    };
-
-    function validarCampo(nombre) {
-        const campo = campos[nombre];
-        const mensaje = reglas[nombre](campo.value);
-        const caja = document.getElementById('error-' + nombre);
-        caja.textContent = mensaje;                       // modifica el DOM
-        campo.setAttribute('aria-invalid', mensaje ? 'true' : 'false');
-        return mensaje === '';
-    }
-
-    // Vista previa del total en tiempo real (evento change/input)
-    function actualizarParcial() {
-        const n = Number(campos.cantidad.value);
-        if (EQUIPOS[campos.equipo.value] && Number.isInteger(n) && n >= 1 && n <= 10) {
-            const c = calcular(campos.equipo.value, ramSeleccionada(), ssd.checked, n);
-            totalParcial.textContent = dinero(c.total);
-        } else {
-            totalParcial.textContent = '$0.00';
+        if (rams && typeof rams === 'object') {
+            return Number(rams[String(ramGb)] ?? rams[ramGb] ?? 0);
         }
+        return 0;
     }
 
-    form.addEventListener('change', actualizarParcial);
-    form.addEventListener('input', actualizarParcial);
-    Object.keys(campos).forEach(function (k) {
-        campos[k].addEventListener('blur', function () { validarCampo(k); });
-    });
+    function obtenerPrecioSsd() {
+        if (!mejoras || typeof mejoras !== 'object') return 250;
+        return Number(
+            mejoras.ssdExtra ??
+            mejoras.ssd1Tb ??
+            mejoras.ssd ??
+            250
+        );
+    }
 
-    form.addEventListener('submit', function (evento) {
-        evento.preventDefault();                          // evita el envío por defecto
-        const invalidos = Object.keys(campos).filter(function (k) { return !validarCampo(k); });
-        if (invalidos.length > 0) {
-            resumenErrores.textContent = 'Hay ' + invalidos.length + ' campo(s) con errores. Corrígelos para continuar.';
-            campos[invalidos[0]].focus();                 // lleva el foco al primer error
+    function actualizarEstimacion() {
+        if (!totalParcial) return;
+        const eq = equipos.find(function (item) {
+            return String(item.id) === String(selectEquipo.value);
+        });
+        if (!eq) {
+            totalParcial.textContent = dinero(0);
             return;
         }
-        resumenErrores.textContent = '';
-        const datos = {
-            nombre: campos.nombre.value.trim(),
-            correo: campos.correo.value.trim(),
-            equipo: campos.equipo.value,
-            ram: ramSeleccionada(),
-            ssd: ssd.checked,
-            cantidad: Number(campos.cantidad.value)
-        };
-        try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) { /* sin almacenamiento */ }
-        window.location.href = 'resumen.html';
+
+        const ramGb = obtenerRamGb();
+        const costoRam = obtenerPrecioRam(ramGb);
+        const ssd = Boolean(checkSsd && checkSsd.checked);
+        const costoSsd = ssd ? obtenerPrecioSsd() : 0;
+        const cant = Math.min(
+            10,
+            Math.max(1, parseInt(inputCantidad && inputCantidad.value ? inputCantidad.value : '1', 10) || 1)
+        );
+        const precioBase = Number(eq.precio ?? eq.precioBase ?? 0);
+
+        totalParcial.textContent = dinero((precioBase + costoRam + costoSsd) * cant);
+    }
+
+    try {
+        const [resEquipos, resMejoras] = await Promise.all([
+            fetch('/api/equipos'),
+            fetch('/api/mejoras')
+        ]);
+        if (!resEquipos.ok || !resMejoras.ok) {
+            throw new Error('No se pudo cargar el catálogo o las mejoras.');
+        }
+
+        const dataEquipos = await resEquipos.json();
+        const dataMejoras = await resMejoras.json();
+
+        equipos = Array.isArray(dataEquipos) ? dataEquipos : (dataEquipos.equipos || []);
+        mejoras = dataMejoras && typeof dataMejoras === 'object' ? dataMejoras : { rams: {}, ssdExtra: 250 };
+
+        selectEquipo.innerHTML = '<option value="">-- Selecciona un equipo --</option>';
+        equipos.forEach(function (eq) {
+            const opt = document.createElement('option');
+            opt.value = eq.id;
+            const precioBase = Number(eq.precio ?? eq.precioBase ?? 0);
+            opt.textContent = eq.nombre + ' - ' + dinero(precioBase);
+            if (equipoInicial && String(eq.id) === String(equipoInicial)) {
+                opt.selected = true;
+            }
+            selectEquipo.appendChild(opt);
+        });
+
+        actualizarEstimacion();
+    } catch (err) {
+        setError('resumen-errores', 'No se pudieron cargar los datos desde el servidor.');
+    }
+
+    selectEquipo.addEventListener('change', actualizarEstimacion);
+    if (checkSsd) checkSsd.addEventListener('change', actualizarEstimacion);
+    if (inputCantidad) inputCantidad.addEventListener('input', actualizarEstimacion);
+    document.querySelectorAll('input[name="ram"]').forEach(function (radio) {
+        radio.addEventListener('change', actualizarEstimacion);
     });
 
-    actualizarParcial();
+    form.addEventListener('submit', async function (evento) {
+        evento.preventDefault();
+        limpiarErrores();
+
+        const nombre = inputNombre ? inputNombre.value.trim() : '';
+        const correo = inputCorreo ? inputCorreo.value.trim() : '';
+        const equipoId = selectEquipo.value;
+        const ramGb = obtenerRamGb();
+        const cantidad = parseInt(inputCantidad ? inputCantidad.value : '1', 10);
+
+        let valido = true;
+        if (!nombre) { setError('error-nombre', 'Ingresa tu nombre.'); valido = false; }
+        if (!correo || !correo.includes('@')) { setError('error-correo', 'Ingresa un correo válido.'); valido = false; }
+        if (!equipoId) { setError('error-equipo', 'Selecciona un equipo base.'); valido = false; }
+        if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 10) {
+            setError('error-cantidad', 'La cantidad debe estar entre 1 y 10.');
+            valido = false;
+        }
+        if (!valido) return;
+
+        const payload = {
+            nombre: nombre,
+            correo: correo,
+            equipo: equipoId,
+            equipoId: equipoId,
+            ram: ramGb,
+            ramGb: ramGb,
+            ssd: Boolean(checkSsd && checkSsd.checked),
+            cantidad: cantidad
+        };
+
+        if (botonSubmit) botonSubmit.disabled = true;
+
+        try {
+            const resp = await fetch('/api/cotizaciones', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json().catch(function () { return {}; });
+            if (!resp.ok) {
+                const detalle = Array.isArray(data.errores) && data.errores.length
+                    ? data.errores.join(' ')
+                    : (data.mensaje || data.error || 'No se pudo generar la cotización.');
+                throw new Error(detalle);
+            }
+
+            const id = data.id || (data.cotizacion && data.cotizacion.id);
+            if (!id) throw new Error('El servidor no devolvió el ID de cotización.');
+
+            window.location.href = 'resumen.html?id=' + encodeURIComponent(id);
+        } catch (err) {
+            setError('resumen-errores', err.message || 'Error de conexión al enviar la cotización.');
+            if (botonSubmit) botonSubmit.disabled = false;
+        }
+    });
 });
