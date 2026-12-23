@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Lista para editar y eliminar cotizaciones.">
+    <title>Gestión de Cotizaciones | TechStore</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header>
+        <h1>TechStore: Simulador de Hardware</h1>
+        <p>Cotiza tu equipo ideal y simula mejoras de componentes.</p>
+        <nav aria-label="Principal">
+            <ul>
+                <li><a href="index.html">Catálogo de Equipos</a></li>
+                <li><a href="configurador.html">Configurador a Medida</a></li>
+                <li><a href="resumen.html">Resumen de Cotización</a></li>
+                <li><a href="gestion.html" aria-current="page">Gestión</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="contenido">
+        <h2>Gestión de cotizaciones</h2>
+        <p id="estado" class="intro" role="status" aria-live="polite"></p>
+        <div class="tabla-contenedor">
+            <table>
+                <caption>Cotizaciones guardadas en el servidor</caption>
+                <thead>
+                    <tr><th scope="col">Cliente</th><th scope="col">Correo</th><th scope="col">Equipo</th><th scope="col">RAM</th><th scope="col">SSD</th><th scope="col">Cantidad</th><th scope="col">Total</th><th scope="col">Acciones</th></tr>
+                </thead>
+                <tbody id="lista"></tbody>
+            </table>
+        </div>
+        <form id="form-editar" novalidate hidden>
+            <fieldset>
+                <legend>Editar cotización</legend>
+                <div class="campo"><label for="nombre">Nombre completo</label><input type="text" id="nombre"></div>
+                <div class="campo"><label for="correo">Correo electrónico</label><input type="email" id="correo"></div>
+                <div class="campo"><label for="equipo">Equipo</label><select id="equipo"></select></div>
+                <div class="campo"><label for="ram">Memoria RAM</label><select id="ram"><option value="16">16 GB</option><option value="32">32 GB</option><option value="64">64 GB</option></select></div>
+                <div class="campo opcion"><input type="checkbox" id="ssd"><label for="ssd">SSD 1 TB adicional</label></div>
+                <div class="campo"><label for="cantidad">Cantidad (1 a 10)</label><input type="number" id="cantidad" min="1" max="10"></div>
+                <p class="error" id="error-editar" role="alert"></p>
+                <div class="acciones">
+                    <button type="submit">Guardar cambios</button>
+                    <button type="button" id="cancelar" class="boton secundario">Cancelar</button>
+                </div>
+            </fieldset>
+        </form>
+    </main>
+    <footer>
+        <p>&copy; 2026 - Proyecto de Simulador de Hardware</p>
+    </footer>
+    <script src="datos.js"></script>
+    <script src="gestion.js"></script>
+</body>
+</html>

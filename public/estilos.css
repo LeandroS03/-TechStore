@@ -221,3 +221,5 @@ fieldset.interno legend { font-size: 1rem; }
    @media (prefers-reduced-motion: reduce) {
      * { transition: none !important; }
    }
+/* 10. Botones de la tabla de gestión */
+td button { padding: 8px 12px; font-size: 0.95rem; margin-bottom: 6px; }
