@@ -43,7 +43,7 @@ Las cotizaciones se guardan en `data/cotizaciones.json`, que no se sube al repos
 
 ## Integrantes
 
-- Genner Leandro Rivas Romero
-- Mesias Zambrano Jhon Jairo
-- Maykel Antonio Roldan Rezabala
-- Juan Sebastián Ruiz Giler
+- Genner Leandro Rivas Romero (LeandroS03)
+- Mesias Zambrano Jhon Jairo (Jhon-Mesias)
+- Maykel Antonio Roldan Rezabala (Maykel-Roldan)
+- Juan Sebastián Ruiz Giler (JuanSebs0)
